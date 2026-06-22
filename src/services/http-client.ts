@@ -1,9 +1,12 @@
+import { getStoredToken } from "./auth-storage";
+
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 type RequestOptions = {
   method?: HttpMethod;
   body?: unknown;
   signal?: AbortSignal;
+  skipAuth?: boolean;
 };
 
 function resolveApiBase(): string {
@@ -30,6 +33,7 @@ function buildUrl(
       url.searchParams.set(k, String(v));
     }
   }
+
   return url.toString();
 }
 
@@ -43,10 +47,22 @@ export async function http<T>(
   query?: Record<string, string | number | boolean | undefined | null>,
 ): Promise<T> {
   const hasBody = options.body !== undefined;
+  const headers: HeadersInit = {};
+
+  if (hasBody) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  if (!options.skipAuth) {
+    const token = getStoredToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+  }
 
   const res = await fetch(buildUrl(path, query), {
     method: options.method || "GET",
-    headers: hasBody ? { "Content-Type": "application/json" } : undefined,
+    headers,
     body: hasBody
       ? isStringBody(options.body)
         ? options.body
@@ -61,5 +77,6 @@ export async function http<T>(
   }
 
   if (res.status === 204) return undefined as T;
+
   return (await res.json()) as T;
 }
