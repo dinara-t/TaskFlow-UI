@@ -5,25 +5,25 @@ import { MemoryRouter } from "react-router-dom";
 describe("Navbar", () => {
   it("renders app title and navigation links", () => {
     render(
-      <MemoryRouter initialEntries={["/todos"]}>
+      <MemoryRouter initialEntries={["/tasks"]}>
         <Navbar />
       </MemoryRouter>,
     );
-    expect(screen.getByText("Todos UI")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Todos" })).toBeInTheDocument();
+    expect(screen.getByText("TaskFlow")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tasks" })).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Categories" }),
     ).toBeInTheDocument();
   });
 
-  it("marks Todos link as active when on /todos", () => {
+  it("marks tasks link as active when on /tasks", () => {
     render(
-      <MemoryRouter initialEntries={["/todos"]}>
+      <MemoryRouter initialEntries={["/tasks"]}>
         <Navbar />
       </MemoryRouter>,
     );
-    const todosLink = screen.getByRole("link", { name: "Todos" });
-    expect(todosLink.getAttribute("class") || "").toContain("bg-gray-input");
+    const tasksLink = screen.getByRole("link", { name: "Tasks" });
+    expect(tasksLink.getAttribute("class") || "").toContain("bg-gray-input");
   });
 
   it("marks Categories link as active when on /categories", () => {

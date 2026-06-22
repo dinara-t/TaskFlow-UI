@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
-import TodoItem from "./TodoItem";
-import type { Todo } from "../../types/todo";
+import TaskItem from "./TaskItem";
+import type { Task } from "../../types/task";
 
-describe("TodoItem", () => {
-  const todo: Todo = {
+describe("taskItem", () => {
+  const task: Task = {
     id: 1,
     title: "Pay bills",
     completed: false,
@@ -14,12 +14,13 @@ describe("TodoItem", () => {
     recurrenceDays: 7,
     overdue: false,
     category: { id: 10, name: "Home" },
+    project: null,
   };
 
-  it("renders todo title and metadata", () => {
+  it("renders task title and metadata", () => {
     render(
-      <TodoItem
-        todo={todo}
+      <TaskItem
+        task={task}
         onToggle={() => {}}
         onEdit={() => {}}
         onArchive={() => {}}
@@ -37,8 +38,8 @@ describe("TodoItem", () => {
   it("calls onDuplicate when Duplicate clicked", () => {
     const onDuplicate = vi.fn();
     render(
-      <TodoItem
-        todo={todo}
+      <TaskItem
+        task={task}
         onToggle={() => {}}
         onEdit={() => {}}
         onArchive={() => {}}
@@ -47,6 +48,6 @@ describe("TodoItem", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Duplicate" }));
-    expect(onDuplicate).toHaveBeenCalledWith(todo);
+    expect(onDuplicate).toHaveBeenCalledWith(task);
   });
 });

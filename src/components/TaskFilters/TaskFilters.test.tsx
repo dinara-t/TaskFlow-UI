@@ -1,17 +1,20 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import TodoFilters from "./TodoFilters";
+import TaskFilters from "./TaskFilters";
 import { vi } from "vitest";
 
-describe("TodoFilters", () => {
+describe("taskFilters", () => {
   const categories = [
     { id: 1, name: "Work" },
     { id: 2, name: "Home" },
   ];
+  const projects = [{ id: 20, name: "Portfolio", description: "TaskFlow" }];
 
   it("calls onChange when category changes", () => {
     const onChange = vi.fn();
     render(
-      <TodoFilters
+      <TaskFilters
+      projects={projects}
+projectId=""
         categories={categories}
         categoryId={""}
         sortBy="createdAt"
@@ -37,7 +40,9 @@ describe("TodoFilters", () => {
   it("calls onChange when overdue toggled", () => {
     const onChange = vi.fn();
     render(
-      <TodoFilters
+      <TaskFilters
+      projects={projects}
+projectId=""
         categories={categories}
         categoryId={""}
         sortBy="createdAt"

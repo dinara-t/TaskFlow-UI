@@ -9,8 +9,8 @@ export default function NotFoundPage() {
         The page you’re looking for doesn’t exist.
       </p>
       <div className="mt-5">
-        <Link to="/todos">
-          <Button>Go to Todos</Button>
+        <Link to="/tasks">
+          <Button>Go to tasks</Button>
         </Link>
       </div>
     </div>

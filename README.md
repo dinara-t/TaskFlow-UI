@@ -1,6 +1,6 @@
-# Todos UI
+# tasks UI
 
-A **React + TypeScript** frontend for the Spring Boot **Todos API**, built to demonstrate real-world CRUD workflows, filtering/sorting UX, and clean frontend architecture.
+A **React + TypeScript** frontend for the Spring Boot **tasks API**, built to demonstrate real-world CRUD workflows, filtering/sorting UX, and clean frontend architecture.
 
 This project was developed as part of a structured learning journey to strengthen practical skills in React state management, TypeScript correctness, frontend–backend integration, and component-level testing.
 
@@ -9,10 +9,10 @@ This project was developed as part of a structured learning journey to strengthe
 This UI integrates with the backend to provide:
 
 - **Categories CRUD** (create, view, update, delete)
-- **Todos CRUD** + **archive (soft delete)**
+- **tasks CRUD** + **archive (soft delete)**
 - **Toggle completed** directly from the list
-- **Filter** todos by category
-- **Sort** todos by `createdAt`, `title`, or `completed` with `ASC` / `DESC`
+- **Filter** tasks by category
+- **Sort** tasks by `createdAt`, `title`, or `completed` with `ASC` / `DESC`
 - Modal-based create/edit workflows
 - Form validation with clear user feedback
 
@@ -33,7 +33,7 @@ Examples of tested behaviours:
 - Buttons trigger correct callbacks
 - Forms validate and submit trimmed data
 - Filters update sort/category state correctly
-- Todo items call toggle/edit/archive handlers
+- task items call toggle/edit/archive handlers
 - Modal visibility logic behaves correctly
 
 ## Learning & Engineering Focus

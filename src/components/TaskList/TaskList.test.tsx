@@ -1,23 +1,23 @@
 import { render, screen } from "@testing-library/react";
-import TodoList from "./TodoList";
+import TaskList from "./TaskList";
 import { vi } from "vitest";
 
-describe("TodoList", () => {
-  it("shows empty state when there are no todos", () => {
+describe("taskList", () => {
+  it("shows empty state when there are no tasks", () => {
     render(
-      <TodoList
-        todos={[]}
+      <TaskList
+        tasks={[]}
         onToggle={() => {}}
         onEdit={() => {}}
         onArchive={() => {}}
         onDuplicate={() => {}}
       />,
     );
-    expect(screen.getByText("No todos found")).toBeInTheDocument();
+    expect(screen.getByText("No tasks found")).toBeInTheDocument();
   });
 
-  it("renders a todo item for each todo", () => {
-    const todos = [
+  it("renders a task item for each task", () => {
+    const tasks = [
       {
         id: 1,
         title: "One",
@@ -28,6 +28,7 @@ describe("TodoList", () => {
         recurrenceDays: null,
         overdue: false,
         category: null,
+        project: null,
       },
       {
         id: 2,
@@ -39,11 +40,12 @@ describe("TodoList", () => {
         recurrenceDays: null,
         overdue: false,
         category: null,
+         project: null,
       },
     ];
     render(
-      <TodoList
-        todos={todos}
+      <TaskList
+        tasks={tasks}
         onToggle={vi.fn()}
         onEdit={vi.fn()}
         onArchive={vi.fn()}

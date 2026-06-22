@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import type { Category } from "../../types/category";
+import type { Project } from "../../types/project";
 import type {
-  CreateTodoDto,
-  Todo,
-  UpdateTodoDto,
+  CreateTaskDto,
+  Task,
+  UpdateTaskDto,
   Urgency,
-} from "../../types/todo";
+} from "../../types/task";
 import { isPositiveInt, minLen } from "../../utils/validators";
 import Button from "../Button/Button";
 import Input from "../Form/Input";
@@ -14,15 +15,17 @@ import CategorySelect from "../CategorySelect/CategorySelect";
 type CreateProps = {
   mode: "create";
   categories: Category[];
-  onSubmit: (dto: CreateTodoDto) => void;
+  projects: Project[];
+  onSubmit: (dto: CreateTaskDto) => void;
   submitting?: boolean;
 };
 
 type EditProps = {
   mode: "edit";
   categories: Category[];
-  todo: Todo;
-  onSubmit: (dto: UpdateTodoDto) => void;
+  projects: Project[];
+  task: Task;
+  onSubmit: (dto: UpdateTaskDto) => void;
   submitting?: boolean;
 };
 
@@ -32,6 +35,7 @@ type FormState = {
   title: string;
   completed: boolean;
   categoryId: number | "";
+  projectId: number | "";
   dueDate: string;
   urgency: Urgency | "";
   recurrenceDays: string;
@@ -44,8 +48,9 @@ function toIsoDate(v: unknown): string {
   return s.length >= 10 ? s.slice(0, 10) : s;
 }
 
-export default function TodoForm(props: Props) {
+export default function TaskForm(props: Props) {
   const categories = props.categories;
+  const projects = props.projects;
 
   const initial: FormState = useMemo(() => {
     if (props.mode !== "edit") {
@@ -53,6 +58,7 @@ export default function TodoForm(props: Props) {
         title: "",
         completed: false,
         categoryId: "",
+        projectId: "",
         dueDate: "",
         urgency: "",
         recurrenceDays: "",
@@ -60,18 +66,22 @@ export default function TodoForm(props: Props) {
     }
 
     const cid: number | "" =
-      typeof props.todo.category?.id === "number" ? props.todo.category.id : "";
+      typeof props.task.category?.id === "number" ? props.task.category.id : "";
+
+    const pid: number | "" =
+      typeof props.task.project?.id === "number" ? props.task.project.id : "";
 
     return {
-      title: props.todo.title ?? "",
-      completed: Boolean(props.todo.completed),
+      title: props.task.title ?? "",
+      completed: Boolean(props.task.completed),
       categoryId: cid,
-      dueDate: toIsoDate(props.todo.dueDate),
-      urgency: (props.todo.urgency ?? "") as Urgency | "",
+      projectId: pid,
+      dueDate: toIsoDate(props.task.dueDate),
+      urgency: (props.task.urgency ?? "") as Urgency | "",
       recurrenceDays:
-        typeof props.todo.recurrenceDays === "number" &&
-        Number.isFinite(props.todo.recurrenceDays)
-          ? String(props.todo.recurrenceDays)
+        typeof props.task.recurrenceDays === "number" &&
+        Number.isFinite(props.task.recurrenceDays)
+          ? String(props.task.recurrenceDays)
           : "",
     };
   }, [props]);
@@ -79,6 +89,7 @@ export default function TodoForm(props: Props) {
   const [title, setTitle] = useState<string>(initial.title);
   const [completed, setCompleted] = useState<boolean>(initial.completed);
   const [categoryId, setCategoryId] = useState<number | "">(initial.categoryId);
+  const [projectId, setProjectId] = useState<number | "">(initial.projectId);
   const [dueDate, setDueDate] = useState<string>(initial.dueDate);
   const [urgency, setUrgency] = useState<Urgency | "">(initial.urgency);
   const [recurrenceDays, setRecurrenceDays] = useState<string>(
@@ -125,17 +136,18 @@ export default function TodoForm(props: Props) {
       title: trimmedTitle,
       completed: Boolean(completed),
       categoryId: Number(effectiveCategoryId),
+      projectId: projectId === "" ? null : Number(projectId),
       dueDate: due,
       urgency: urg,
       recurrenceDays: rec,
     };
 
     if (props.mode === "create") {
-      props.onSubmit(dtoBase satisfies CreateTodoDto);
+      props.onSubmit(dtoBase satisfies CreateTaskDto);
       return;
     }
 
-    props.onSubmit(dtoBase satisfies UpdateTodoDto);
+    props.onSubmit(dtoBase satisfies UpdateTaskDto);
   }
 
   return (
@@ -144,7 +156,7 @@ export default function TodoForm(props: Props) {
         label="Title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Enter todo title"
+        placeholder="Enter task title"
       />
 
       <label className="inline-flex items-center gap-2 text-sm text-gray-text/80">
@@ -163,6 +175,25 @@ export default function TodoForm(props: Props) {
         onChange={setCategoryId}
         label="Category"
       />
+
+      <label className="block">
+        <div className="mb-1 text-sm text-gray-text/80">Project</div>
+        <select
+          aria-label="Project"
+          className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
+          value={projectId}
+          onChange={(e) =>
+            setProjectId(e.target.value === "" ? "" : Number(e.target.value))
+          }
+        >
+          <option value="">No project</option>
+          {projects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">

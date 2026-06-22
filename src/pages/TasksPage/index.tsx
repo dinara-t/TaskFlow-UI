@@ -1,23 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PageResponse } from "../../types/api";
 import type { Category } from "../../types/category";
+import type { Project } from "../../types/project";
 import type {
-  CreateTodoDto,
-  Todo,
-  TodoPagedQuery,
-  TodoSortBy,
+  CreateTaskDto,
+  Task,
+  TaskPagedQuery,
+  TaskSortBy,
   SortOrder,
-  UpdateTodoDto,
+  UpdateTaskDto,
   Urgency,
-} from "../../types/todo";
+} from "../../types/task";
 import { categoryService } from "../../services/category-services";
-import { todoService } from "../../services/todo-services";
+import { projectService } from "../../services/project-services";
+import { taskService } from "../../services/task-services";
 import { formatApiError } from "../../types/api";
-import TodoFilters from "../../components/TodoFilters/TodoFilters";
-import TodoList from "../../components/TodoList/TodoList";
+import TaskFilters from "../../components/TaskFilters/TaskFilters";
+import TaskList from "../../components/TaskList/TaskList";
 import Button from "../../components/Button/Button";
 import Modal from "../../components/Modal/Modal";
-import TodoForm from "../../components/TodoForm/TodoForm";
+import TaskForm from "../../components/TaskForm/TaskForm";
 import Pagination from "../../components/Pagination/Pagination";
 
 function StatPill({ label, value }: { label: string; value: string }) {
@@ -30,7 +32,7 @@ function StatPill({ label, value }: { label: string; value: string }) {
 
 type CompletedFilter = "all" | "true" | "false";
 
-const EMPTY_PAGE: PageResponse<Todo> = {
+const EMPTY_PAGE: PageResponse<Task> = {
   items: [],
   page: 0,
   size: 10,
@@ -40,15 +42,17 @@ const EMPTY_PAGE: PageResponse<Todo> = {
   hasPrevious: false,
 };
 
-export default function TodosPage() {
+export default function TasksPage() {
   const [categories, setCategories] = useState<Category[]>([]);
-  const [todoPage, setTodoPage] = useState<PageResponse<Todo>>(EMPTY_PAGE);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [taskPage, settaskPage] = useState<PageResponse<Task>>(EMPTY_PAGE);
   const [loading, setLoading] = useState(false);
-  const [categoriesLoading, setCategoriesLoading] = useState(false);
+  const [optionsLoading, setOptionsLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const [categoryId, setCategoryId] = useState<number | "">("");
-  const [sortBy, setSortBy] = useState<TodoSortBy>("createdAt");
+  const [projectId, setProjectId] = useState<number | "">("");
+  const [sortBy, setSortBy] = useState<TaskSortBy>("createdAt");
   const [order, setOrder] = useState<SortOrder>("DESC");
 
   const [completed, setCompleted] = useState<CompletedFilter>("all");
@@ -62,15 +66,16 @@ export default function TodosPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [activeTodo, setActiveTodo] = useState<Todo | null>(null);
+  const [activetask, setActivetask] = useState<Task | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const query: TodoPagedQuery = useMemo(() => {
+  const query: TaskPagedQuery = useMemo(() => {
     const completedValue =
       completed === "all" ? null : completed === "true" ? true : false;
 
     return {
       category: categoryId === "" ? null : categoryId,
+      project: projectId === "" ? null : projectId,
       sortBy,
       order,
       completed: completedValue,
@@ -83,6 +88,7 @@ export default function TodosPage() {
     };
   }, [
     categoryId,
+    projectId,
     sortBy,
     order,
     completed,
@@ -94,34 +100,39 @@ export default function TodosPage() {
     size,
   ]);
 
-  const todos = todoPage.items;
+  const tasks = taskPage.items;
 
   const stats = useMemo(() => {
-    const total = todos.length;
-    const done = todos.filter((t) => t.completed).length;
+    const total = tasks.length;
+    const done = tasks.filter((t) => t.completed).length;
     const open = total - done;
-    const overdueCount = todos.filter((t) => t.overdue && !t.completed).length;
+    const overdueCount = tasks.filter((t) => t.overdue && !t.completed).length;
     return { total, done, open, overdueCount };
-  }, [todos]);
+  }, [tasks]);
 
-  const loadCategories = useCallback(async () => {
-    setCategoriesLoading(true);
+  const loadOptions = useCallback(async () => {
+    setOptionsLoading(true);
     try {
-      const data = await categoryService.list();
-      setCategories(data);
+      const [categoryData, projectData] = await Promise.all([
+        categoryService.list(),
+        projectService.list(),
+      ]);
+
+      setCategories(categoryData);
+      setProjects(projectData);
     } catch (e) {
       setErr(formatApiError(e));
     } finally {
-      setCategoriesLoading(false);
+      setOptionsLoading(false);
     }
   }, []);
 
-  const loadTodos = useCallback(async () => {
+  const loadtasks = useCallback(async () => {
     setErr(null);
     setLoading(true);
     try {
-      const data = await todoService.listPaged(query);
-      setTodoPage(data);
+      const data = await taskService.listPaged(query);
+      settaskPage(data);
     } catch (e) {
       setErr(formatApiError(e));
     } finally {
@@ -130,35 +141,35 @@ export default function TodosPage() {
   }, [query]);
 
   useEffect(() => {
-    loadCategories();
-  }, [loadCategories]);
+    loadOptions();
+  }, [loadOptions]);
 
   useEffect(() => {
-    loadTodos();
-  }, [loadTodos]);
+    loadtasks();
+  }, [loadtasks]);
 
   async function refreshCurrentPage() {
-    await loadTodos();
+    await loadtasks();
   }
 
-  async function toggle(todo: Todo) {
+  async function toggle(task: Task) {
     setErr(null);
     try {
-      await todoService.update(todo.id, {
-        completed: !todo.completed,
-      } satisfies UpdateTodoDto);
+      await taskService.update(task.id, {
+        completed: !task.completed,
+      } satisfies UpdateTaskDto);
       await refreshCurrentPage();
     } catch (e) {
       setErr(formatApiError(e));
     }
   }
 
-  async function archive(todo: Todo) {
+  async function archive(task: Task) {
     setErr(null);
     try {
-      await todoService.archive(todo.id);
+      await taskService.archive(task.id);
 
-      const isLastItemOnPage = todoPage.items.length === 1;
+      const isLastItemOnPage = taskPage.items.length === 1;
       if (isLastItemOnPage && page > 0) {
         setPage((prev) => prev - 1);
         return;
@@ -170,16 +181,16 @@ export default function TodosPage() {
     }
   }
 
-  async function duplicate(todo: Todo) {
+  async function duplicate(task: Task) {
     setErr(null);
     try {
       const shiftDays =
-        typeof todo.recurrenceDays === "number" &&
-        Number.isFinite(todo.recurrenceDays)
-          ? todo.recurrenceDays
+        typeof task.recurrenceDays === "number" &&
+        Number.isFinite(task.recurrenceDays)
+          ? task.recurrenceDays
           : null;
 
-      await todoService.duplicate(todo.id, shiftDays);
+      await taskService.duplicate(task.id, shiftDays);
 
       if (page !== 0) {
         setPage(0);
@@ -192,16 +203,16 @@ export default function TodosPage() {
     }
   }
 
-  function openEdit(todo: Todo) {
-    setActiveTodo(todo);
+  function openEdit(task: Task) {
+    setActivetask(task);
     setEditOpen(true);
   }
 
-  async function create(dto: CreateTodoDto) {
+  async function create(dto: CreateTaskDto) {
     setErr(null);
     setSubmitting(true);
     try {
-      await todoService.create(dto);
+      await taskService.create(dto);
       setCreateOpen(false);
 
       if (page !== 0) {
@@ -217,15 +228,15 @@ export default function TodosPage() {
     }
   }
 
-  async function save(dto: UpdateTodoDto) {
-    if (!activeTodo) return;
+  async function save(dto: UpdateTaskDto) {
+    if (!activetask) return;
 
     setErr(null);
     setSubmitting(true);
     try {
-      await todoService.update(activeTodo.id, dto);
+      await taskService.update(activetask.id, dto);
       setEditOpen(false);
-      setActiveTodo(null);
+      setActivetask(null);
       await refreshCurrentPage();
     } catch (e) {
       setErr(formatApiError(e));
@@ -234,14 +245,14 @@ export default function TodosPage() {
     }
   }
 
-  const pageTotalItems = String(todoPage.totalItems);
-  const pageHasData = todoPage.totalItems > 0;
+  const pageTotalItems = String(taskPage.totalItems);
+  const pageHasData = taskPage.totalItems > 0;
 
   return (
     <div className="grid gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-text">Todos</h1>
+          <h1 className="text-2xl font-semibold text-gray-text">tasks</h1>
           <div className="mt-2 flex flex-wrap gap-2">
             <StatPill label="on this page" value={String(stats.total)} />
             <StatPill label="open" value={String(stats.open)} />
@@ -255,25 +266,27 @@ export default function TodosPage() {
           <Button
             variant="secondary"
             onClick={() => {
-              loadCategories();
-              loadTodos();
+              loadOptions();
+              loadtasks();
             }}
-            disabled={loading || categoriesLoading}
+            disabled={loading || optionsLoading}
           >
             Refresh
           </Button>
           <Button
             onClick={() => setCreateOpen(true)}
-            disabled={categoriesLoading || categories.length === 0}
+            disabled={optionsLoading || categories.length === 0}
           >
-            New Todo
+            New task
           </Button>
         </div>
       </div>
 
-      <TodoFilters
+      <TaskFilters
         categories={categories}
+        projects={projects}
         categoryId={categoryId}
+        projectId={projectId}
         sortBy={sortBy}
         order={order}
         completed={completed}
@@ -283,6 +296,7 @@ export default function TodosPage() {
         dueBefore={dueBefore}
         onChange={(next) => {
           setCategoryId(next.categoryId);
+          setProjectId(next.projectId);
           setSortBy(next.sortBy);
           setOrder(next.order);
           setCompleted(next.completed);
@@ -306,8 +320,8 @@ export default function TodosPage() {
         </div>
       ) : (
         <>
-          <TodoList
-            todos={todos}
+          <TaskList
+            tasks={tasks}
             onToggle={toggle}
             onEdit={openEdit}
             onArchive={archive}
@@ -316,12 +330,12 @@ export default function TodosPage() {
 
           {pageHasData ? (
             <Pagination
-              page={todoPage.page}
-              totalPages={todoPage.totalPages}
-              totalItems={todoPage.totalItems}
-              size={todoPage.size}
-              hasNext={todoPage.hasNext}
-              hasPrevious={todoPage.hasPrevious}
+              page={taskPage.page}
+              totalPages={taskPage.totalPages}
+              totalItems={taskPage.totalItems}
+              size={taskPage.size}
+              hasNext={taskPage.hasNext}
+              hasPrevious={taskPage.hasPrevious}
               onPageChange={setPage}
               onSizeChange={(nextSize) => {
                 setSize(nextSize);
@@ -335,12 +349,13 @@ export default function TodosPage() {
 
       <Modal
         open={createOpen}
-        title="Create todo"
+        title="Create task"
         onClose={() => (submitting ? null : setCreateOpen(false))}
       >
-        <TodoForm
+        <TaskForm
           mode="create"
           categories={categories}
+          projects={projects}
           onSubmit={create}
           submitting={submitting}
         />
@@ -348,18 +363,19 @@ export default function TodosPage() {
 
       <Modal
         open={editOpen}
-        title="Edit todo"
+        title="Edit task"
         onClose={() => {
           if (submitting) return;
           setEditOpen(false);
-          setActiveTodo(null);
+          setActivetask(null);
         }}
       >
-        {activeTodo ? (
-          <TodoForm
+        {activetask ? (
+          <TaskForm
             mode="edit"
-            todo={activeTodo}
+            task={activetask}
             categories={categories}
+            projects={projects}
             onSubmit={save}
             submitting={submitting}
           />

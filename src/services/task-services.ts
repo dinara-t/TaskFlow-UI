@@ -1,17 +1,18 @@
 import type { PageResponse } from "../types/api";
 import type {
-  CreateTodoDto,
-  Todo,
-  TodoPagedQuery,
-  TodoQuery,
-  UpdateTodoDto,
-} from "../types/todo";
+  CreateTaskDto,
+  Task,
+  TaskPagedQuery,
+  TaskQuery,
+  UpdateTaskDto,
+} from "../types/task";
 import { http } from "./http-client";
 import { toQueryString } from "../utils/query";
 
-function buildTodoQuery(query: TodoQuery | TodoPagedQuery) {
+function buildtaskQuery(query: TaskQuery | TaskPagedQuery) {
   return toQueryString({
     category: query.category ?? undefined,
+    project: query.project ?? undefined,
     sortBy: query.sortBy ?? undefined,
     order: query.order ?? undefined,
     overdue: query.overdue ?? undefined,
@@ -24,23 +25,23 @@ function buildTodoQuery(query: TodoQuery | TodoPagedQuery) {
   });
 }
 
-export const todoService = {
-  list: (query: TodoQuery) => http<Todo[]>(`/todos${buildTodoQuery(query)}`),
+export const taskService = {
+  list: (query: TaskQuery) => http<Task[]>(`/tasks${buildtaskQuery(query)}`),
 
-  listPaged: (query: TodoPagedQuery) =>
-    http<PageResponse<Todo>>(`/todos/paged${buildTodoQuery(query)}`),
+  listPaged: (query: TaskPagedQuery) =>
+    http<PageResponse<Task>>(`/tasks/paged${buildtaskQuery(query)}`),
 
-  create: (dto: CreateTodoDto) =>
-    http<Todo>("/todos", { method: "POST", body: dto }),
+  create: (dto: CreateTaskDto) =>
+    http<Task>("/tasks", { method: "POST", body: dto }),
 
-  update: (id: number, dto: UpdateTodoDto) =>
-    http<Todo>(`/todos/${id}`, { method: "PUT", body: dto }),
+  update: (id: number, dto: UpdateTaskDto) =>
+    http<Task>(`/tasks/${id}`, { method: "PUT", body: dto }),
 
-  archive: (id: number) => http<void>(`/todos/${id}`, { method: "DELETE" }),
+  archive: (id: number) => http<void>(`/tasks/${id}`, { method: "DELETE" }),
 
   duplicate: (id: number, shiftDays?: number | null) =>
-    http<Todo>(
-      `/todos/${id}/duplicate${toQueryString({
+    http<Task>(
+      `/tasks/${id}/duplicate${toQueryString({
         shiftDays:
           typeof shiftDays === "number" &&
           Number.isFinite(shiftDays) &&

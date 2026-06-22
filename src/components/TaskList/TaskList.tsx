@@ -1,22 +1,22 @@
-import type { Todo } from "../../types/todo";
-import TodoItem from "../TodoItem/TodoItem";
+import type { Task } from "../../types/task";
+import TaskItem from "../TaskItem/TaskItem";
 
 type Props = {
-  todos: Todo[];
-  onToggle: (todo: Todo) => void;
-  onEdit: (todo: Todo) => void;
-  onArchive: (todo: Todo) => void;
-  onDuplicate: (todo: Todo) => void;
+  tasks: Task[];
+  onToggle: (task: Task) => void;
+  onEdit: (task: Task) => void;
+  onArchive: (task: Task) => void;
+  onDuplicate: (task: Task) => void;
 };
 
-export default function TodoList({
-  todos,
+export default function taskList({
+  tasks,
   onToggle,
   onEdit,
   onArchive,
   onDuplicate,
 }: Props) {
-  if (!todos.length) {
+  if (!tasks.length) {
     return (
       <div className="rounded-2xl bg-gray-input/35 p-8 text-sm text-gray-text/70 ring-1 ring-brown/10">
         <div className="flex items-start gap-4">
@@ -25,10 +25,10 @@ export default function TodoList({
           </div>
           <div>
             <div className="text-base font-semibold text-gray-text">
-              No todos found
+              No tasks found
             </div>
             <div className="mt-1">
-              Try changing filters, or create a new todo.
+              Try changing filters, or create a new task.
             </div>
           </div>
         </div>
@@ -38,10 +38,10 @@ export default function TodoList({
 
   return (
     <div className="grid gap-3">
-      {todos.map((t) => (
-        <TodoItem
+      {tasks.map((t) => (
+        <TaskItem
           key={t.id}
-          todo={t}
+          task={t}
           onToggle={onToggle}
           onEdit={onEdit}
           onArchive={onArchive}

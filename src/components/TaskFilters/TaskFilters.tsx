@@ -1,13 +1,16 @@
 import type { Category } from "../../types/category";
-import type { SortOrder, TodoSortBy, Urgency } from "../../types/todo";
+import type { Project } from "../../types/project";
+import type { SortOrder, TaskSortBy, Urgency } from "../../types/task";
 import CategorySelect from "../CategorySelect/CategorySelect";
 
 type CompletedFilter = "all" | "true" | "false";
 
 type Props = {
   categories: Category[];
+  projects: Project[];
   categoryId: number | "";
-  sortBy: TodoSortBy;
+  projectId: number | "";
+  sortBy: TaskSortBy;
   order: SortOrder;
   completed: CompletedFilter;
   overdue: boolean;
@@ -16,7 +19,8 @@ type Props = {
   dueBefore: string;
   onChange: (next: {
     categoryId: number | "";
-    sortBy: TodoSortBy;
+    projectId: number | "";
+    sortBy: TaskSortBy;
     order: SortOrder;
     completed: CompletedFilter;
     overdue: boolean;
@@ -26,9 +30,11 @@ type Props = {
   }) => void;
 };
 
-export default function TodoFilters({
+export default function TaskFilters({
   categories,
+  projects,
   categoryId,
+  projectId,
   sortBy,
   order,
   completed,
@@ -40,6 +46,7 @@ export default function TodoFilters({
 }: Props) {
   const nextBase = {
     categoryId,
+    projectId,
     sortBy,
     order,
     completed,
@@ -62,6 +69,28 @@ export default function TodoFilters({
       </div>
 
       <label className="block md:col-span-2">
+        <div className="mb-1 text-sm text-gray-text/80">Project</div>
+        <select
+          aria-label="Project"
+          className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
+          value={projectId}
+          onChange={(e) =>
+            onChange({
+              ...nextBase,
+              projectId: e.target.value === "" ? "" : Number(e.target.value),
+            })
+          }
+        >
+          <option value="">All projects</option>
+          {projects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="block md:col-span-2">
         <div className="mb-1 text-sm text-gray-text/80">Sort by</div>
         <select
           className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
@@ -69,7 +98,7 @@ export default function TodoFilters({
           onChange={(e) =>
             onChange({
               ...nextBase,
-              sortBy: e.target.value as TodoSortBy,
+              sortBy: e.target.value as TaskSortBy,
             })
           }
         >
@@ -148,7 +177,9 @@ export default function TodoFilters({
           type="date"
           className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
           value={dueBefore}
-          onChange={(e) => onChange({ ...nextBase, dueBefore: e.target.value })}
+          onChange={(e) =>
+            onChange({ ...nextBase, dueBefore: e.target.value })
+          }
         />
       </label>
 
@@ -157,7 +188,9 @@ export default function TodoFilters({
           type="checkbox"
           className="h-4 w-4 accent-orange"
           checked={overdue}
-          onChange={(e) => onChange({ ...nextBase, overdue: e.target.checked })}
+          onChange={(e) =>
+            onChange({ ...nextBase, overdue: e.target.checked })
+          }
         />
         Overdue only
       </label>

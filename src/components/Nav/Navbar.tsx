@@ -14,22 +14,25 @@ export default function Navbar() {
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-sm py-sm">
         <div className="flex items-center gap-sm">
           <div className="grid h-10 w-10 place-items-center rounded-2xl bg-orange text-white text-sm font-bold shadow-soft">
-            T
+            TF
           </div>
           <div className="leading-tight">
             <div className="text-base font-semibold text-gray-text">
-              Todos UI
+              TaskFlow
             </div>
             <div className="text-xs text-gray-text/70">Spring Boot + MySQL</div>
           </div>
         </div>
 
         <nav className="flex items-center gap-2">
-          <NavLink to="/todos" className={linkClass}>
-            Todos
+          <NavLink to="/tasks" className={linkClass}>
+            Tasks
           </NavLink>
           <NavLink to="/categories" className={linkClass}>
             Categories
+          </NavLink>
+           <NavLink to="/projects" className={linkClass}>
+            Projects
           </NavLink>
         </nav>
       </div>
