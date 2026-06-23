@@ -6,7 +6,9 @@ import type {
 import { http } from "./http-client";
 
 export const projectService = {
-  list: () => http<Project[]>("/projects"),
+  list: (teamId?: number) => http<Project[]>("/projects", {}, { teamId }),
+
+  listForTeam: (teamId: number) => http<Project[]>(`/teams/${teamId}/projects`),
 
   create: (dto: CreateProjectDto) =>
     http<Project>("/projects", {

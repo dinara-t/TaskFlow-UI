@@ -3,6 +3,7 @@ import Layout from "./Layout";
 import TasksPage from "./pages/TasksPage";
 import CategoriesPage from "./pages/CategoriesPage";
 import ProjectsPage from "./pages/ProjectsPage";
+import TeamsPage from "./pages/TeamsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -18,7 +19,8 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
 
           <Route element={<ProtectedRoute />}>
-            <Route index element={<Navigate to="/tasks" replace />} />
+            <Route index element={<Navigate to="/teams" replace />} />
+            <Route path="/teams" element={<TeamsPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/projects" element={<ProjectsPage />} />

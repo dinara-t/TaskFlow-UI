@@ -25,13 +25,16 @@ export default function Navbar() {
         </div>
 
         <nav className="flex items-center gap-2">
+          <NavLink to="/teams" className={linkClass}>
+            Teams
+          </NavLink>
           <NavLink to="/tasks" className={linkClass}>
             Tasks
           </NavLink>
           <NavLink to="/categories" className={linkClass}>
             Categories
           </NavLink>
-           <NavLink to="/projects" className={linkClass}>
+          <NavLink to="/projects" className={linkClass}>
             Projects
           </NavLink>
         </nav>
