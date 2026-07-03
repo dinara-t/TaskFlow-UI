@@ -1,4 +1,4 @@
-import { getStoredToken } from "./auth-storage";
+import { clearStoredAuth, getStoredToken } from "./auth-storage";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -41,6 +41,18 @@ function isStringBody(body: unknown): body is string {
   return typeof body === "string";
 }
 
+function handleAuthFailure(status: number, skipAuth?: boolean) {
+  if (skipAuth) return;
+
+  if (status === 401 || status === 403) {
+    clearStoredAuth();
+
+    if (window.location.pathname !== "/login") {
+      window.location.assign("/login");
+    }
+  }
+}
+
 export async function http<T>(
   path: string,
   options: RequestOptions = {},
@@ -72,6 +84,8 @@ export async function http<T>(
   });
 
   if (!res.ok) {
+    handleAuthFailure(res.status, options.skipAuth);
+
     const text = await res.text().catch(() => "");
     throw new Error(text || `Request failed: ${res.status}`);
   }
