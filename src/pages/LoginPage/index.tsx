@@ -10,20 +10,31 @@ type LocationState = {
 };
 
 export default function LoginPage() {
-  const { login, isAuthenticated } = useAuth();
+const {
+  login,
+  isAuthenticated,
+  isInitialising,
+} = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const state = location.state as LocationState | null;
-  const from = state?.from?.pathname || "/tasks";
+const from = state?.from?.pathname || "/teams";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  if (isInitialising) {
+  return (
+    <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center text-sm text-gray-text/70 ring-1 ring-brown/10">
+      Restoring your TaskFlow session…
+    </div>
+  );
+}
   if (isAuthenticated) {
-    return <Navigate to="/tasks" replace />;
+  return <Navigate to="/teams" replace />;
   }
 
   async function handleSubmit(e: React.FormEvent) {

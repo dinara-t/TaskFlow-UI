@@ -27,9 +27,13 @@ export default function Layout() {
           <nav className="flex flex-wrap items-center gap-2">
             {isAuthenticated ? (
               <>
-                <NavLink to="/tasks" className={navClass}>
-                  Tasks
-                </NavLink>
+              <NavLink to="/teams" className={navClass}>
+  Teams
+</NavLink>
+
+<NavLink to="/tasks" className={navClass}>
+  Tasks
+</NavLink>
                 <NavLink to="/projects" className={navClass}>
                   Projects
                 </NavLink>

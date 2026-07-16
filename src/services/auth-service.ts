@@ -1,5 +1,6 @@
 import type {
   AuthResponse,
+  AuthUser,
   LoginRequest,
   RegisterRequest,
 } from "../types/auth";
@@ -19,4 +20,7 @@ export const authService = {
       body: dto,
       skipAuth: true,
     }),
+
+  getCurrentUser: () =>
+    http<AuthUser>("/users/me"),
 };

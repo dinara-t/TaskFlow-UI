@@ -4,7 +4,11 @@ import { useAuth } from "../../hooks/useAuth";
 import { formatApiError } from "../../types/api";
 
 export default function RegisterPage() {
-  const { register, isAuthenticated } = useAuth();
+ const {
+  register,
+  isAuthenticated,
+  isInitialising,
+} = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
@@ -14,8 +18,16 @@ export default function RegisterPage() {
   const [err, setErr] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+if (isInitialising) {
+  return (
+    <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center text-sm text-gray-text/70 ring-1 ring-brown/10">
+      Restoring your TaskFlow session…
+    </div>
+  );
+}
+
   if (isAuthenticated) {
-    return <Navigate to="/tasks" replace />;
+   return <Navigate to="/teams" replace />;
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -30,7 +42,7 @@ export default function RegisterPage() {
         password,
       });
 
-      navigate("/tasks", { replace: true });
+      navigate("/teams", { replace: true });
     } catch (error) {
       setErr(formatApiError(error));
     } finally {
