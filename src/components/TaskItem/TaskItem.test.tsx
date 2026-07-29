@@ -13,7 +13,9 @@ describe("taskItem", () => {
     urgency: "HIGH",
     recurrenceDays: 7,
     overdue: false,
-    category: { id: 10, name: "Home" },
+    teamId: 1,
+    teamName: "Demo Team",
+    category: { id: 10, name: "Home", teamId: 1, teamName: "Demo Team" },
     project: null,
   };
 

@@ -6,16 +6,21 @@ import type {
 import { http } from "./http-client";
 
 export const categoryService = {
-  list: () => http<Category[]>("/categories"),
+  list: (teamId: number) =>
+    http<Category[]>("/categories", {}, { team: teamId }),
+
   create: (dto: CreateCategoryDto) =>
     http<Category>("/categories", {
       method: "POST",
       body: dto,
     }),
+
   update: (id: number, dto: UpdateCategoryDto) =>
     http<Category>(`/categories/${id}`, {
       method: "PUT",
       body: dto,
     }),
-  remove: (id: number) => http<void>(`/categories/${id}`, { method: "DELETE" }),
+
+  remove: (id: number) =>
+    http<void>(`/categories/${id}`, { method: "DELETE" }),
 };

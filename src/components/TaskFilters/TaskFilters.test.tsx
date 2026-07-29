@@ -4,8 +4,8 @@ import { vi } from "vitest";
 
 describe("taskFilters", () => {
   const categories = [
-    { id: 1, name: "Work" },
-    { id: 2, name: "Home" },
+    { id: 1, name: "Work", teamId: 1, teamName: "Demo Team" },
+    { id: 2, name: "Home", teamId: 1, teamName: "Demo Team" },
   ];
   const projects = [{ id: 20, name: "Portfolio", description: "TaskFlow" }];
 

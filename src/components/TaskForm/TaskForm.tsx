@@ -7,13 +7,14 @@ import type {
   UpdateTaskDto,
   Urgency,
 } from "../../types/task";
-import { isPositiveInt, minLen } from "../../utils/validators";
 import Button from "../Button/Button";
-import Input from "../Form/Input";
 import CategorySelect from "../CategorySelect/CategorySelect";
+import Input from "../Form/Input";
+import { isPositiveInt, minLen } from "../../utils/validators";
 
 type CreateProps = {
   mode: "create";
+  teamId: number;
   categories: Category[];
   projects: Project[];
   onSubmit: (dto: CreateTaskDto) => void;
@@ -22,9 +23,9 @@ type CreateProps = {
 
 type EditProps = {
   mode: "edit";
+  task: Task;
   categories: Category[];
   projects: Project[];
-  task: Task;
   onSubmit: (dto: UpdateTaskDto) => void;
   submitting?: boolean;
 };
@@ -41,11 +42,11 @@ type FormState = {
   recurrenceDays: string;
 };
 
-function toIsoDate(v: unknown): string {
-  if (typeof v !== "string") return "";
-  const s = v.trim();
-  if (!s) return "";
-  return s.length >= 10 ? s.slice(0, 10) : s;
+function toIsoDate(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  return trimmed.length >= 10 ? trimmed.slice(0, 10) : trimmed;
 }
 
 export default function TaskForm(props: Props) {
@@ -65,17 +66,17 @@ export default function TaskForm(props: Props) {
       };
     }
 
-    const cid: number | "" =
+    const categoryId: number | "" =
       typeof props.task.category?.id === "number" ? props.task.category.id : "";
 
-    const pid: number | "" =
+    const projectId: number | "" =
       typeof props.task.project?.id === "number" ? props.task.project.id : "";
 
     return {
       title: props.task.title ?? "",
       completed: Boolean(props.task.completed),
-      categoryId: cid,
-      projectId: pid,
+      categoryId,
+      projectId,
       dueDate: toIsoDate(props.task.dueDate),
       urgency: (props.task.urgency ?? "") as Urgency | "",
       recurrenceDays:
@@ -86,13 +87,15 @@ export default function TaskForm(props: Props) {
     };
   }, [props]);
 
-  const [title, setTitle] = useState<string>(initial.title);
-  const [completed, setCompleted] = useState<boolean>(initial.completed);
-  const [categoryId, setCategoryId] = useState<number | "">(initial.categoryId);
+  const [title, setTitle] = useState(initial.title);
+  const [completed, setCompleted] = useState(initial.completed);
+  const [categoryId, setCategoryId] = useState<number | "">(
+    initial.categoryId,
+  );
   const [projectId, setProjectId] = useState<number | "">(initial.projectId);
-  const [dueDate, setDueDate] = useState<string>(initial.dueDate);
+  const [dueDate, setDueDate] = useState(initial.dueDate);
   const [urgency, setUrgency] = useState<Urgency | "">(initial.urgency);
-  const [recurrenceDays, setRecurrenceDays] = useState<string>(
+  const [recurrenceDays, setRecurrenceDays] = useState(
     initial.recurrenceDays,
   );
   const [error, setError] = useState<string | null>(null);
@@ -116,38 +119,40 @@ export default function TaskForm(props: Props) {
       return;
     }
 
-    const trimmedTitle = title.trim();
-    const due = dueDate.trim() ? dueDate.trim() : null;
-    const urg = urgency === "" ? null : urgency;
-
-    const rec =
+    const recurrence =
       recurrenceDays.trim() === ""
         ? null
         : Number.isFinite(Number(recurrenceDays))
           ? Number(recurrenceDays)
           : null;
 
-    if (rec !== null && (!Number.isInteger(rec) || rec < 0)) {
+    if (
+      recurrence !== null &&
+      (!Number.isInteger(recurrence) || recurrence < 0)
+    ) {
       setError("Recurrence days must be 0 or a positive whole number");
       return;
     }
 
-    const dtoBase = {
-      title: trimmedTitle,
+    const commonDto = {
+      title: title.trim(),
       completed: Boolean(completed),
       categoryId: Number(effectiveCategoryId),
       projectId: projectId === "" ? null : Number(projectId),
-      dueDate: due,
-      urgency: urg,
-      recurrenceDays: rec,
+      dueDate: dueDate.trim() ? dueDate.trim() : null,
+      urgency: urgency === "" ? null : urgency,
+      recurrenceDays: recurrence,
     };
 
     if (props.mode === "create") {
-      props.onSubmit(dtoBase satisfies CreateTaskDto);
+      props.onSubmit({
+        ...commonDto,
+        teamId: props.teamId,
+      } satisfies CreateTaskDto);
       return;
     }
 
-    props.onSubmit(dtoBase satisfies UpdateTaskDto);
+    props.onSubmit(commonDto satisfies UpdateTaskDto);
   }
 
   return (
@@ -155,7 +160,7 @@ export default function TaskForm(props: Props) {
       <Input
         label="Title"
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        onChange={(event) => setTitle(event.target.value)}
         placeholder="Enter task title"
       />
 
@@ -164,7 +169,7 @@ export default function TaskForm(props: Props) {
           type="checkbox"
           className="h-4 w-4 accent-orange"
           checked={completed}
-          onChange={(e) => setCompleted(e.target.checked)}
+          onChange={(event) => setCompleted(event.target.checked)}
         />
         Completed
       </label>
@@ -182,8 +187,10 @@ export default function TaskForm(props: Props) {
           aria-label="Project"
           className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
           value={projectId}
-          onChange={(e) =>
-            setProjectId(e.target.value === "" ? "" : Number(e.target.value))
+          onChange={(event) =>
+            setProjectId(
+              event.target.value === "" ? "" : Number(event.target.value),
+            )
           }
         >
           <option value="">No project</option>
@@ -202,7 +209,7 @@ export default function TaskForm(props: Props) {
             type="date"
             className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
             value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
+            onChange={(event) => setDueDate(event.target.value)}
           />
         </label>
 
@@ -211,7 +218,9 @@ export default function TaskForm(props: Props) {
           <select
             className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
             value={urgency}
-            onChange={(e) => setUrgency(e.target.value as Urgency | "")}
+            onChange={(event) =>
+              setUrgency(event.target.value as Urgency | "")
+            }
           >
             <option value="">None</option>
             <option value="LOW">LOW</option>
@@ -227,7 +236,7 @@ export default function TaskForm(props: Props) {
         min={0}
         step={1}
         value={recurrenceDays}
-        onChange={(e) => setRecurrenceDays(e.target.value)}
+        onChange={(event) => setRecurrenceDays(event.target.value)}
         placeholder="e.g. 7"
       />
 

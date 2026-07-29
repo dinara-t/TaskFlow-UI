@@ -4,8 +4,8 @@ import { vi } from "vitest";
 
 describe("CategorySelect", () => {
   const categories = [
-    { id: 1, name: "Work" },
-    { id: 2, name: "Home" },
+    { id: 1, name: "Work", teamId: 1, teamName: "Demo Team" },
+    { id: 2, name: "Home", teamId: 1, teamName: "Demo Team" },
   ];
 
   it("renders category options", () => {

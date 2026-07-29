@@ -4,8 +4,8 @@ import TaskForm from "./TaskForm";
 
 describe("taskForm", () => {
   const categories = [
-    { id: 10, name: "Work" },
-    { id: 11, name: "Home" },
+    { id: 10, name: "Work", teamId: 1, teamName: "Demo Team" },
+    { id: 11, name: "Home", teamId: 1, teamName: "Demo Team" },
   ];
 
   const projects = [
@@ -18,6 +18,7 @@ describe("taskForm", () => {
     render(
       <TaskForm
         mode="create"
+        teamId={1}
         categories={categories}
         projects={projects}
         onSubmit={onSubmit}
@@ -38,6 +39,7 @@ describe("taskForm", () => {
     render(
       <TaskForm
         mode="create"
+        teamId={1}
         categories={categories}
         projects={projects}
         onSubmit={onSubmit}
@@ -53,6 +55,7 @@ describe("taskForm", () => {
     expect(onSubmit).toHaveBeenCalledWith({
       title: "Buy milk",
       completed: false,
+      teamId: 1,
       categoryId: 10,
       projectId: null,
       dueDate: null,
@@ -67,6 +70,7 @@ describe("taskForm", () => {
     render(
       <TaskForm
         mode="create"
+        teamId={1}
         categories={categories}
         projects={projects}
         onSubmit={onSubmit}
@@ -86,6 +90,7 @@ describe("taskForm", () => {
     expect(onSubmit).toHaveBeenCalledWith({
       title: "Task",
       completed: false,
+      teamId: 1,
       categoryId: 10,
       projectId: 20,
       dueDate: null,
@@ -100,6 +105,7 @@ describe("taskForm", () => {
     render(
       <TaskForm
         mode="create"
+        teamId={1}
         categories={categories}
         projects={projects}
         onSubmit={onSubmit}
@@ -117,6 +123,7 @@ describe("taskForm", () => {
     expect(onSubmit).toHaveBeenCalledWith({
       title: "Task",
       completed: true,
+      teamId: 1,
       categoryId: 10,
       projectId: null,
       dueDate: null,

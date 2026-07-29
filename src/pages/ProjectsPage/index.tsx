@@ -1,152 +1,64 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { projectService } from "../../services/project-services";
-import { teamService } from "../../services/team-services";
 import { formatApiError } from "../../types/api";
 import type { Project } from "../../types/project";
-import type { Team } from "../../types/team";
+import { useActiveTeam } from "../../hooks/useActiveTeam";
 
 export default function ProjectsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const [teams, setTeams] = useState<Team[]>([]);
-  const [selectedTeamId, setSelectedTeamId] = useState<number | "">("");
+  const { activeTeam, activeTeamId, loading: loadingTeams } = useActiveTeam();
   const [projects, setProjects] = useState<Project[]>([]);
-
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-
-  const [loadingTeams, setLoadingTeams] = useState(true);
   const [loadingProjects, setLoadingProjects] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-
-  const selectedTeam = useMemo(() => {
-    if (selectedTeamId === "") return null;
-    return teams.find((team) => team.id === selectedTeamId) ?? null;
-  }, [selectedTeamId, teams]);
 
   const sortedProjects = useMemo(() => {
     return [...projects].sort((a, b) => a.name.localeCompare(b.name));
   }, [projects]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const canManageProjects =
+    activeTeam?.currentUserRole === "OWNER" ||
+    activeTeam?.currentUserRole === "ADMIN";
 
-    async function loadTeams() {
-      setErr(null);
-      setLoadingTeams(true);
-
-      try {
-        const data = await teamService.list();
-
-        if (cancelled) return;
-
-        setTeams(data);
-
-        const teamIdFromUrl = Number(searchParams.get("teamId"));
-        const matchingUrlTeam = data.find((team) => team.id === teamIdFromUrl);
-
-        if (matchingUrlTeam) {
-          setSelectedTeamId(matchingUrlTeam.id);
-          return;
-        }
-
-        if (data.length > 0) {
-          setSelectedTeamId(data[0].id);
-          setSearchParams({ teamId: String(data[0].id) }, { replace: true });
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setErr(formatApiError(error));
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingTeams(false);
-        }
-      }
-    }
-
-    void loadTeams();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [searchParams, setSearchParams]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadProjectsForTeam(teamId: number) {
-      setErr(null);
-      setLoadingProjects(true);
-
-      try {
-        const data = await projectService.listForTeam(teamId);
-
-        if (!cancelled) {
-          setProjects(data);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setErr(formatApiError(error));
-          setProjects([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingProjects(false);
-        }
-      }
-    }
-
-    if (selectedTeamId === "") {
+  const reloadProjects = useCallback(async () => {
+    if (activeTeamId === null) {
       setProjects([]);
       return;
     }
-
-    void loadProjectsForTeam(selectedTeamId);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedTeamId]);
-
-  async function reloadProjects() {
-    if (selectedTeamId === "") return;
 
     setErr(null);
     setLoadingProjects(true);
 
     try {
-      const data = await projectService.listForTeam(selectedTeamId);
+      const data = await projectService.listForTeam(activeTeamId);
       setProjects(data);
     } catch (error) {
       setErr(formatApiError(error));
+      setProjects([]);
     } finally {
       setLoadingProjects(false);
     }
-  }
+  }, [activeTeamId]);
 
-  function handleTeamChange(value: string) {
-    const parsed = Number(value);
+  useEffect(() => {
+    setName("");
+    setDescription("");
+    void reloadProjects();
+  }, [reloadProjects]);
 
-    if (!Number.isFinite(parsed)) {
-      setSelectedTeamId("");
-      setSearchParams({}, { replace: true });
-      return;
-    }
-
-    setSelectedTeamId(parsed);
-    setSearchParams({ teamId: String(parsed) }, { replace: true });
-  }
-
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleCreate(event: React.FormEvent) {
+    event.preventDefault();
 
     const trimmedName = name.trim();
 
-    if (selectedTeamId === "") {
-      setErr("Select a team before creating a project");
+    if (activeTeamId === null) {
+      setErr("Select an active team before creating a project");
+      return;
+    }
+
+    if (!canManageProjects) {
+      setErr("Only team owners and admins can create projects");
       return;
     }
 
@@ -162,12 +74,11 @@ export default function ProjectsPage() {
       await projectService.create({
         name: trimmedName,
         description: description.trim() || null,
-        teamId: selectedTeamId,
+        teamId: activeTeamId,
       });
 
       setName("");
       setDescription("");
-
       await reloadProjects();
     } catch (error) {
       setErr(formatApiError(error));
@@ -177,8 +88,9 @@ export default function ProjectsPage() {
   }
 
   async function handleDelete(project: Project) {
-    const confirmed = window.confirm(`Delete project "${project.name}"?`);
+    if (!canManageProjects) return;
 
+    const confirmed = window.confirm(`Delete project "${project.name}"?`);
     if (!confirmed) return;
 
     setErr(null);
@@ -200,27 +112,17 @@ export default function ProjectsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-text">Projects</h1>
           <p className="mt-1 text-sm text-gray-text/70">
-            Projects now belong to teams. Select a team before creating or
-            viewing projects.
+            {activeTeam
+              ? `Projects for ${activeTeam.name}.`
+              : "Choose or create a team before managing projects."}
           </p>
         </div>
 
-        <label className="block min-w-64">
-          <div className="mb-1 text-sm text-gray-text/80">Team</div>
-          <select
-            value={selectedTeamId}
-            onChange={(e) => handleTeamChange(e.target.value)}
-            disabled={loadingTeams || teams.length === 0}
-            className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring disabled:opacity-60"
-          >
-            {teams.length === 0 ? <option value="">No teams</option> : null}
-            {teams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {activeTeam ? (
+          <div className="rounded-xl bg-gray-input/35 px-3 py-2 text-sm text-gray-text/70 ring-1 ring-brown/10">
+            Your role: {activeTeam.currentUserRole}
+          </div>
+        ) : null}
       </div>
 
       {err ? (
@@ -229,14 +131,13 @@ export default function ProjectsPage() {
         </div>
       ) : null}
 
-      {!loadingTeams && teams.length === 0 ? (
+      {!loadingTeams && !activeTeam ? (
         <div className="rounded-2xl bg-white p-6 text-sm text-gray-text/70 ring-1 ring-brown/10">
-          No teams yet. Go to the Teams page and create your first team before
-          adding projects.
+          No active team is available. Go to Teams and create or select one.
         </div>
       ) : null}
 
-      {selectedTeam ? (
+      {activeTeam && canManageProjects ? (
         <form
           onSubmit={handleCreate}
           className="grid gap-3 rounded-2xl bg-white p-5 ring-1 ring-brown/10 md:grid-cols-[1fr_2fr_auto]"
@@ -245,7 +146,7 @@ export default function ProjectsPage() {
             <div className="mb-1 text-sm text-gray-text/80">Project name</div>
             <input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(event) => setName(event.target.value)}
               placeholder="e.g. Portfolio Build"
               className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
             />
@@ -255,7 +156,7 @@ export default function ProjectsPage() {
             <div className="mb-1 text-sm text-gray-text/80">Description</div>
             <input
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(event) => setDescription(event.target.value)}
               placeholder="Optional project description"
               className="w-full rounded-xl bg-white px-3 py-2 text-gray-text ring-1 ring-brown/12 focus-ring"
             />
@@ -271,6 +172,13 @@ export default function ProjectsPage() {
             </button>
           </div>
         </form>
+      ) : null}
+
+      {activeTeam && !canManageProjects ? (
+        <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200">
+          You can view this team&apos;s projects. Only owners and admins can
+          create or delete them.
+        </div>
       ) : null}
 
       {loadingTeams || loadingProjects ? (
@@ -294,25 +202,27 @@ export default function ProjectsPage() {
                 <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-text/60">
                   <span>ID: {project.id}</span>
                   <span>
-                    Team: {project.teamName || selectedTeam?.name || "Unknown"}
+                    Team: {project.teamName || activeTeam?.name || "Unknown"}
                   </span>
                 </div>
               </div>
 
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void handleDelete(project)}
-                className="rounded-xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                Delete
-              </button>
+              {canManageProjects ? (
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => void handleDelete(project)}
+                  className="rounded-xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  Delete
+                </button>
+              ) : null}
             </div>
           ))}
 
-          {selectedTeam && !sortedProjects.length ? (
+          {activeTeam && !sortedProjects.length && !loadingProjects ? (
             <div className="rounded-2xl bg-gray-input/35 p-6 text-sm text-gray-text/70 ring-1 ring-brown/10">
-              No projects yet for {selectedTeam.name}.
+              No projects yet for {activeTeam.name}.
             </div>
           ) : null}
         </div>

@@ -12,6 +12,8 @@ export type Task = {
   urgency: Urgency | null;
   recurrenceDays: number | null;
   overdue: boolean;
+  teamId: number;
+  teamName: string;
   category: Category | null;
   project: Project | null;
 };
@@ -19,6 +21,7 @@ export type Task = {
 export type CreateTaskDto = {
   title: string;
   completed: boolean;
+  teamId: number;
   categoryId: number;
   projectId?: number | null;
   dueDate?: string | null;
@@ -26,7 +29,7 @@ export type CreateTaskDto = {
   recurrenceDays?: number | null;
 };
 
-export type UpdateTaskDto = Partial<CreateTaskDto>;
+export type UpdateTaskDto = Partial<Omit<CreateTaskDto, "teamId">>;
 
 export type SortOrder = "ASC" | "DESC";
 
@@ -38,6 +41,7 @@ export type TaskSortBy =
   | "urgency";
 
 export type TaskQuery = {
+  team?: number | null;
   category?: number | null;
   project?: number | null;
   sortBy?: TaskSortBy;

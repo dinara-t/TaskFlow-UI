@@ -21,6 +21,7 @@ import Button from "../../components/Button/Button";
 import Modal from "../../components/Modal/Modal";
 import TaskForm from "../../components/TaskForm/TaskForm";
 import Pagination from "../../components/Pagination/Pagination";
+import { useActiveTeam } from "../../hooks/useActiveTeam";
 
 function StatPill({ label, value }: { label: string; value: string }) {
   return (
@@ -43,9 +44,11 @@ const EMPTY_PAGE: PageResponse<Task> = {
 };
 
 export default function TasksPage() {
+  const { activeTeam, activeTeamId, loading: loadingTeams } = useActiveTeam();
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [taskPage, settaskPage] = useState<PageResponse<Task>>(EMPTY_PAGE);
+  const [taskPage, setTaskPage] = useState<PageResponse<Task>>(EMPTY_PAGE);
   const [loading, setLoading] = useState(false);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -54,26 +57,25 @@ export default function TasksPage() {
   const [projectId, setProjectId] = useState<number | "">("");
   const [sortBy, setSortBy] = useState<TaskSortBy>("createdAt");
   const [order, setOrder] = useState<SortOrder>("DESC");
-
   const [completed, setCompleted] = useState<CompletedFilter>("all");
   const [overdue, setOverdue] = useState(false);
   const [urgency, setUrgency] = useState<Urgency | "">("");
-  const [dueAfter, setDueAfter] = useState<string>("");
-  const [dueBefore, setDueBefore] = useState<string>("");
-
+  const [dueAfter, setDueAfter] = useState("");
+  const [dueBefore, setDueBefore] = useState("");
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [activetask, setActivetask] = useState<Task | null>(null);
+  const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const query: TaskPagedQuery = useMemo(() => {
     const completedValue =
-      completed === "all" ? null : completed === "true" ? true : false;
+      completed === "all" ? null : completed === "true";
 
     return {
+      team: activeTeamId,
       category: categoryId === "" ? null : categoryId,
       project: projectId === "" ? null : projectId,
       sortBy,
@@ -81,12 +83,13 @@ export default function TasksPage() {
       completed: completedValue,
       overdue: overdue ? true : null,
       urgency: urgency === "" ? null : urgency,
-      dueAfter: dueAfter.trim() ? dueAfter.trim() : null,
-      dueBefore: dueBefore.trim() ? dueBefore.trim() : null,
+      dueAfter: dueAfter.trim() || null,
+      dueBefore: dueBefore.trim() || null,
       page,
       size,
     };
   }, [
+    activeTeamId,
     categoryId,
     projectId,
     sortBy,
@@ -104,85 +107,112 @@ export default function TasksPage() {
 
   const stats = useMemo(() => {
     const total = tasks.length;
-    const done = tasks.filter((t) => t.completed).length;
+    const done = tasks.filter((task) => task.completed).length;
     const open = total - done;
-    const overdueCount = tasks.filter((t) => t.overdue && !t.completed).length;
+    const overdueCount = tasks.filter(
+      (task) => task.overdue && !task.completed,
+    ).length;
+
     return { total, done, open, overdueCount };
   }, [tasks]);
 
   const loadOptions = useCallback(async () => {
+    if (activeTeamId === null) {
+      setCategories([]);
+      setProjects([]);
+      return;
+    }
+
     setOptionsLoading(true);
+
     try {
       const [categoryData, projectData] = await Promise.all([
-        categoryService.list(),
-        projectService.list(),
+        categoryService.list(activeTeamId),
+        projectService.listForTeam(activeTeamId),
       ]);
 
       setCategories(categoryData);
       setProjects(projectData);
-    } catch (e) {
-      setErr(formatApiError(e));
+    } catch (error) {
+      setErr(formatApiError(error));
+      setCategories([]);
+      setProjects([]);
     } finally {
       setOptionsLoading(false);
     }
-  }, []);
+  }, [activeTeamId]);
 
-  const loadtasks = useCallback(async () => {
+  const loadTasks = useCallback(async () => {
+    if (activeTeamId === null) {
+      setTaskPage({ ...EMPTY_PAGE, size });
+      return;
+    }
+
     setErr(null);
     setLoading(true);
+
     try {
       const data = await taskService.listPaged(query);
-      settaskPage(data);
-    } catch (e) {
-      setErr(formatApiError(e));
+      setTaskPage(data);
+    } catch (error) {
+      setErr(formatApiError(error));
+      setTaskPage({ ...EMPTY_PAGE, size });
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, [activeTeamId, query, size]);
 
   useEffect(() => {
-    loadOptions();
+    setCategoryId("");
+    setProjectId("");
+    setPage(0);
+    setCreateOpen(false);
+    setEditOpen(false);
+    setActiveTask(null);
+    void loadOptions();
   }, [loadOptions]);
 
   useEffect(() => {
-    loadtasks();
-  }, [loadtasks]);
+    void loadTasks();
+  }, [loadTasks]);
 
   async function refreshCurrentPage() {
-    await loadtasks();
+    await loadTasks();
   }
 
   async function toggle(task: Task) {
     setErr(null);
+
     try {
       await taskService.update(task.id, {
         completed: !task.completed,
       } satisfies UpdateTaskDto);
       await refreshCurrentPage();
-    } catch (e) {
-      setErr(formatApiError(e));
+    } catch (error) {
+      setErr(formatApiError(error));
     }
   }
 
   async function archive(task: Task) {
     setErr(null);
+
     try {
       await taskService.archive(task.id);
 
-      const isLastItemOnPage = taskPage.items.length === 1;
-      if (isLastItemOnPage && page > 0) {
-        setPage((prev) => prev - 1);
+      if (taskPage.items.length === 1 && page > 0) {
+        setPage((previous) => previous - 1);
         return;
       }
 
       await refreshCurrentPage();
-    } catch (e) {
-      setErr(formatApiError(e));
+    } catch (error) {
+      setErr(formatApiError(error));
     }
   }
 
   async function duplicate(task: Task) {
     setErr(null);
+
     try {
       const shiftDays =
         typeof task.recurrenceDays === "number" &&
@@ -198,19 +228,20 @@ export default function TasksPage() {
       }
 
       await refreshCurrentPage();
-    } catch (e) {
-      setErr(formatApiError(e));
+    } catch (error) {
+      setErr(formatApiError(error));
     }
   }
 
   function openEdit(task: Task) {
-    setActivetask(task);
+    setActiveTask(task);
     setEditOpen(true);
   }
 
   async function create(dto: CreateTaskDto) {
     setErr(null);
     setSubmitting(true);
+
     try {
       await taskService.create(dto);
       setCreateOpen(false);
@@ -221,44 +252,49 @@ export default function TasksPage() {
       }
 
       await refreshCurrentPage();
-    } catch (e) {
-      setErr(formatApiError(e));
+    } catch (error) {
+      setErr(formatApiError(error));
     } finally {
       setSubmitting(false);
     }
   }
 
   async function save(dto: UpdateTaskDto) {
-    if (!activetask) return;
+    if (!activeTask) return;
 
     setErr(null);
     setSubmitting(true);
+
     try {
-      await taskService.update(activetask.id, dto);
+      await taskService.update(activeTask.id, dto);
       setEditOpen(false);
-      setActivetask(null);
+      setActiveTask(null);
       await refreshCurrentPage();
-    } catch (e) {
-      setErr(formatApiError(e));
+    } catch (error) {
+      setErr(formatApiError(error));
     } finally {
       setSubmitting(false);
     }
   }
 
-  const pageTotalItems = String(taskPage.totalItems);
   const pageHasData = taskPage.totalItems > 0;
 
   return (
     <div className="grid gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-text">tasks</h1>
+          <h1 className="text-2xl font-semibold text-gray-text">Tasks</h1>
+          <p className="mt-1 text-sm text-gray-text/70">
+            {activeTeam
+              ? `Tasks for ${activeTeam.name}.`
+              : "Choose or create a team before managing tasks."}
+          </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <StatPill label="on this page" value={String(stats.total)} />
             <StatPill label="open" value={String(stats.open)} />
             <StatPill label="done" value={String(stats.done)} />
             <StatPill label="overdue" value={String(stats.overdueCount)} />
-            <StatPill label="overall" value={pageTotalItems} />
+            <StatPill label="overall" value={String(taskPage.totalItems)} />
           </div>
         </div>
 
@@ -266,47 +302,25 @@ export default function TasksPage() {
           <Button
             variant="secondary"
             onClick={() => {
-              loadOptions();
-              loadtasks();
+              void loadOptions();
+              void loadTasks();
             }}
-            disabled={loading || optionsLoading}
+            disabled={
+              loading || optionsLoading || loadingTeams || activeTeamId === null
+            }
           >
             Refresh
           </Button>
           <Button
             onClick={() => setCreateOpen(true)}
-            disabled={optionsLoading || categories.length === 0}
+            disabled={
+              activeTeamId === null || optionsLoading || categories.length === 0
+            }
           >
             New task
           </Button>
         </div>
       </div>
-
-      <TaskFilters
-        categories={categories}
-        projects={projects}
-        categoryId={categoryId}
-        projectId={projectId}
-        sortBy={sortBy}
-        order={order}
-        completed={completed}
-        overdue={overdue}
-        urgency={urgency}
-        dueAfter={dueAfter}
-        dueBefore={dueBefore}
-        onChange={(next) => {
-          setCategoryId(next.categoryId);
-          setProjectId(next.projectId);
-          setSortBy(next.sortBy);
-          setOrder(next.order);
-          setCompleted(next.completed);
-          setOverdue(next.overdue);
-          setUrgency(next.urgency);
-          setDueAfter(next.dueAfter);
-          setDueBefore(next.dueBefore);
-          setPage(0);
-        }}
-      />
 
       {err ? (
         <div className="whitespace-pre-line rounded-xl bg-rose-500/10 p-4 text-sm text-rose-700 ring-1 ring-rose-200">
@@ -314,11 +328,52 @@ export default function TasksPage() {
         </div>
       ) : null}
 
-      {loading ? (
+      {!loadingTeams && !activeTeam ? (
+        <div className="rounded-2xl bg-white p-6 text-sm text-gray-text/70 ring-1 ring-brown/10">
+          No active team is available. Go to Teams and create or select one.
+        </div>
+      ) : null}
+
+      {activeTeam && categories.length === 0 && !optionsLoading ? (
+        <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200">
+          Create at least one category for {activeTeam.name} before adding
+          tasks.
+        </div>
+      ) : null}
+
+      {activeTeam ? (
+        <TaskFilters
+          categories={categories}
+          projects={projects}
+          categoryId={categoryId}
+          projectId={projectId}
+          sortBy={sortBy}
+          order={order}
+          completed={completed}
+          overdue={overdue}
+          urgency={urgency}
+          dueAfter={dueAfter}
+          dueBefore={dueBefore}
+          onChange={(next) => {
+            setCategoryId(next.categoryId);
+            setProjectId(next.projectId);
+            setSortBy(next.sortBy);
+            setOrder(next.order);
+            setCompleted(next.completed);
+            setOverdue(next.overdue);
+            setUrgency(next.urgency);
+            setDueAfter(next.dueAfter);
+            setDueBefore(next.dueBefore);
+            setPage(0);
+          }}
+        />
+      ) : null}
+
+      {loading || loadingTeams ? (
         <div className="rounded-xl bg-white p-6 text-sm text-gray-text/70 ring-1 ring-brown/10">
           Loading…
         </div>
-      ) : (
+      ) : activeTeam ? (
         <>
           <TaskList
             tasks={tasks}
@@ -345,20 +400,23 @@ export default function TasksPage() {
             />
           ) : null}
         </>
-      )}
+      ) : null}
 
       <Modal
         open={createOpen}
         title="Create task"
         onClose={() => (submitting ? null : setCreateOpen(false))}
       >
-        <TaskForm
-          mode="create"
-          categories={categories}
-          projects={projects}
-          onSubmit={create}
-          submitting={submitting}
-        />
+        {activeTeamId !== null ? (
+          <TaskForm
+            mode="create"
+            teamId={activeTeamId}
+            categories={categories}
+            projects={projects}
+            onSubmit={create}
+            submitting={submitting}
+          />
+        ) : null}
       </Modal>
 
       <Modal
@@ -367,13 +425,13 @@ export default function TasksPage() {
         onClose={() => {
           if (submitting) return;
           setEditOpen(false);
-          setActivetask(null);
+          setActiveTask(null);
         }}
       >
-        {activetask ? (
+        {activeTask ? (
           <TaskForm
             mode="edit"
-            task={activetask}
+            task={activeTask}
             categories={categories}
             projects={projects}
             onSubmit={save}

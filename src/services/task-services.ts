@@ -9,8 +9,9 @@ import type {
 import { http } from "./http-client";
 import { toQueryString } from "../utils/query";
 
-function buildtaskQuery(query: TaskQuery | TaskPagedQuery) {
+function buildTaskQuery(query: TaskQuery | TaskPagedQuery) {
   return toQueryString({
+    team: query.team ?? undefined,
     category: query.category ?? undefined,
     project: query.project ?? undefined,
     sortBy: query.sortBy ?? undefined,
@@ -26,10 +27,10 @@ function buildtaskQuery(query: TaskQuery | TaskPagedQuery) {
 }
 
 export const taskService = {
-  list: (query: TaskQuery) => http<Task[]>(`/tasks${buildtaskQuery(query)}`),
+  list: (query: TaskQuery) => http<Task[]>(`/tasks${buildTaskQuery(query)}`),
 
   listPaged: (query: TaskPagedQuery) =>
-    http<PageResponse<Task>>(`/tasks/paged${buildtaskQuery(query)}`),
+    http<PageResponse<Task>>(`/tasks/paged${buildTaskQuery(query)}`),
 
   create: (dto: CreateTaskDto) =>
     http<Task>("/tasks", { method: "POST", body: dto }),
